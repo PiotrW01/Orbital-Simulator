@@ -1,4 +1,5 @@
-from ursina import *
+from ursina import * # pyright: ignore[reportWildcardImportFromLibrary]
+from ursina.main import Ursina
 from ursina.shaders.lit_with_shadows_shader import lit_with_shadows_shader
 app = Ursina()
 cam = EditorCamera()
@@ -21,19 +22,39 @@ class Body:
     def update_pos(self, dt):
         self.entity.position += self.velocity * dt
 
+def simulate_physics(fixed_dt):
+    r = distance(planet.entity, satellite.entity)
+    direction = (Vec3)(planet.entity.position - satellite.entity.position).normalized()
+    a = direction * (G * planet.mass / r**2) * fixed_dt
+    satellite.velocity += a
+    satellite.update_pos(fixed_dt)
+
+    for body in state.bodies:
+        if state.tracked_body is not body:
+            offset = state.tracked_body.entity.position
+            body.entity.position -= offset
+    state.tracked_body.entity.position = Vec3(0,0,0)
+
+    gui.speed_text.text_setter(f'Speed: {(satellite.velocity.length() * 1000):.2f} m/s \n Time Scale: {state.timescale}')
+    print(f'scale: {state.timescale}, velocity: {satellite.velocity}, velocity total: {satellite.velocity.length()}, distance: {r}')
+    state.tick += 1
+    if state.tick % 10 == 0:
+        state.tick = 0
+    cam.position = state.tracked_body.entity.position
+
 planet = Body(
     Entity(position=Vec3(0,0,0), model='sphere', color=color.orange, shader=lit_with_shadows_shader, scale=12742),
     mass=5.9722e24
 )
 
-height = planet.radius + 80000
+height = planet.radius + 200
 satellite = Body(
     Entity(position=Vec3(height,0,0), model='sphere', color=color.red, shader=lit_with_shadows_shader, scale=50),
     mass=200
 )
 
 v = orbital_velocity(planet.mass, distance(planet.entity, satellite.entity))
-satellite.velocity = Vec3(0, 0, v - 1.0)
+satellite.velocity = Vec3(0, 0, v)
 
 class State:
     def __init__(self, bodies: list) -> None:
@@ -43,7 +64,7 @@ class State:
         self.tick = 0
         self.scale = 1
         self.step = [1,20,50,100,500,1000, 5000, 10000, 100000, 1000000]
-        self.time_scale = 1
+        self.timescale = 1
     def change_tracked_body(self):
         #todo: use offset from previous tracked body and apply it to all bodies
         #      to shift the whole system around the new body
@@ -54,13 +75,13 @@ class State:
         if self.scale >= len(self.step) - 1:
             return
         self.scale = self.scale + 1 
-        self.time_scale = self.step[self.scale]
+        self.timescale = self.step[self.scale]
         
     def decrease_step(self):
         self.scale = (self.scale - 1)
         if self.scale < 0:
             self.scale = 0
-        self.time_scale = self.step[self.scale]
+        self.timescale = self.step[self.scale]
 bodies = [satellite, planet]
 state = State(bodies)
 
@@ -70,25 +91,20 @@ for body in state.bodies:
         body.entity.position = offset 
 state.tracked_body.entity.position = Vec3(0,0,0)
 
+class GUI:
+    def __init__(self) -> None:
+        self.speed_text = Text("Hello World", origin=(0.5,0.0))
+        self.speed_text.position_setter(Vec2(0,-0.35))
+
+gui = GUI()
+FIXED_DT = 1.0
+accumulator = 0
 def update():
-    dt = time.dt * state.time_scale
-    r = distance(planet.entity, satellite.entity)
-    direction = (Vec3)(planet.entity.position - satellite.entity.position).normalized()
-    a = direction * (G * planet.mass / r**2) * dt
-    satellite.velocity += a
-    satellite.update_pos(dt)
-
-    for body in state.bodies:
-        if state.tracked_body is not body:
-            offset = state.tracked_body.entity.position
-            body.entity.position -= offset
-    state.tracked_body.entity.position = Vec3(0,0,0)
-
-    state.tick += 1
-    if state.tick % 10 == 0:
-        print(f'scale: {state.time_scale}, velocity: {satellite.velocity}, velocity total: {satellite.velocity.length()}, distance: {r}')
-        state.tick = 0
-    cam.position = state.tracked_body.entity.position
+    global accumulator
+    accumulator += time.dt * state.timescale
+    while accumulator >= FIXED_DT:
+        simulate_physics(FIXED_DT)
+        accumulator -= FIXED_DT
     pass
 
 
