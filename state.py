@@ -4,7 +4,7 @@ class State:
     def __init__(self, bodies: list) -> None:
         self.tracked_body: Body = bodies[0]
         self.tracked_body_id = 0
-        self.bodies = bodies
+        self.bodies: list[Body] = bodies
         self.tick = 0
         self.scale = 1
         self.step = [1,20,50,100,500,1000, 5000, 10000, 100000, 1000000]
