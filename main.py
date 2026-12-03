@@ -30,6 +30,10 @@ satellite = Body(
     mass=200
 )
 
+#path = [e*5 for e in Circle().vertices]
+
+#path.append(path[0])
+#e = Entity(model=Pipe(path=path, cap_ends=False))
 
 bodies = [satellite, planet]
 FIXED_DT = 1.0
@@ -72,6 +76,12 @@ def input(key):
         satellite.velocity += satellite.direction_prograde()
     if key == "s":
         satellite.velocity += satellite.direction_retrograde()
+    if key == "1":
+        satellite.set_direction(1)
+    if key == "2":
+        satellite.set_direction(2)
+    if key == "3":
+        satellite.set_direction(3)
     #if key == 'tab':
     #    state.change_tracked_body()
 

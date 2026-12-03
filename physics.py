@@ -12,7 +12,7 @@ class PE:
         #a = direction * (self.G * state.bodies[1].mass / r**2) * fixed_dt
         #state.bodies[0].velocity += a
         #state.bodies[0].update_pos(fixed_dt)
-        a = state.bodies[0].direction_normal() * (self.G * state.bodies[1].mass / state.bodies[0].get_altitude()**2) * fixed_dt
+        a = state.bodies[0].direction_radial_in() * (self.G * state.bodies[1].mass / state.bodies[0].get_altitude()**2) * fixed_dt
         state.bodies[0].velocity += a
         state.bodies[0].update_pos(fixed_dt)
 
